@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+build/
+dist/
+data.json
+test_data.json
+session_checkpoint.json*
+.playtime.lock
+clips/
+backups/
+*.tmp

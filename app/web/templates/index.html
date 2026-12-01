@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlayTime Tracker</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Cropper.js for Game Cover Cropping & Editing -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo" style="display: flex; align-items: center; gap: 10px;">
+                    <img src="{{ url_for('static', filename='logo.png') }}" class="logo-icon" style="width: 32px; height: 32px; border-radius: 8px; object-fit: cover; box-shadow: 0 0 15px rgba(139, 92, 246, 0.4);">
+                    <h1>PlayTime</h1>
+                </div>
+            </div>
+            
+            <nav class="sidebar-menu">
+                <button class="nav-btn active" data-tab="dashboard-tab">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span data-i18n="nav_dashboard">Dashboard</span>
+                </button>
+                <button class="nav-btn" data-tab="library-tab">
+                    <i data-lucide="library"></i>
+                    <span data-i18n="nav_library">Library</span>
+                </button>
+                <button class="nav-btn" data-tab="finished-tab">
+                    <i data-lucide="trophy"></i>
+                    <span data-i18n="nav_finished">Finished Games</span>
+                </button>
+                <button class="nav-btn" data-tab="history-tab">
+                    <i data-lucide="history"></i>
+                    <span data-i18n="nav_history">History Log</span>
+                </button>
+                <button class="nav-btn" data-tab="settings-tab">
+                    <i data-lucide="settings"></i>
+                    <span data-i18n="nav_settings">Settings</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="tracker-status-indicator inactive" id="global-status-badge">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Tracker Idle</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Wrapper -->
+        <main class="main-content">
+            <!-- Global Pause Alert Banner -->
+            <div id="pause-status-banner" class="pause-status-banner" style="display: none;">
+                <div class="pause-banner-content">
+                    <i data-lucide="pause-circle" class="pause-banner-icon"></i>
+                    <span><strong>Tracking is currently Paused.</strong> In-game playtime is not being recorded.</span>
+                </div>
+                <button class="btn btn-warning btn-sm" id="btn-resume-from-banner" onclick="resumeTrackingFromBanner()">
+                    <i data-lucide="play" style="width: 14px; height: 14px;"></i>
+                    <span>Resume Tracking</span>
+                </button>
+            </div>
+
+            <!-- Active Game Alert Widget (displayed only when a game is running) -->
+            <!-- Floating Active Game Session Widget (Bottom-Right) -->
+            <div class="active-session-widget hidden" id="active-session-panel">
+                <div class="active-session-glow"></div>
+                <div class="active-session-content">
+                    <div class="active-session-top">
+                        <div class="active-pulse-container">
+                            <span class="pulse-ring"></span>
+                            <span class="pulse-dot"></span>
+                        </div>
+                        <span class="active-label" data-i18n="now_tracking">NOW TRACKING</span>
+                    </div>
+                    
+                    <h3 class="active-game-title" id="active-game-name">Game Name</h3>
+                    <small id="active-priority-status" hidden></small>
+                    <div id="active-quiet-adjustment" hidden>
+                        <span id="active-quiet-summary"></span>
+                        <button type="button" id="undo-active-quiet" class="btn btn-sm"></button>
+                    </div>
+                    
+                    <div class="active-timers">
+                        <div class="timer-block">
+                            <span class="timer-label" data-i18n="session_time">SESSION</span>
+                            <span class="timer-value" id="active-session-time">00:00:00</span>
+                        </div>
+                        <div class="timer-block border-left" id="active-idle-block">
+                            <span class="timer-label" id="active-pause-label" data-i18n="idle_pause">IDLE PAUSE</span>
+                            <span class="timer-value text-muted" id="active-idle-time">00:00:00</span>
+                        </div>
+                    </div>
+                    
+                    <div class="active-actions">
+                        <button class="btn btn-warning btn-sm" id="manual-pause-btn" style="width: 100%; margin-top: 12px; height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                            <i data-lucide="pause"></i>
+                            <span id="manual-pause-btn-text" data-i18n="pause_tracking">Pause Tracking</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB CONTENT: Dashboard -->
+            <div class="tab-content active" id="dashboard-tab">
+                <header class="tab-header">
+                    <h2 data-i18n="dashboard_title">Dashboard Overview</h2>
+                    <p class="subtitle" data-i18n="dashboard_subtitle">Your gaming habits at a glance.</p>
+                </header>
+
+                <!-- Stats Grid -->
+                <section class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon-wrapper purple">
+                            <i data-lucide="clock"></i>
+                        </div>
+                        <div class="stat-data">
+                            <span class="stat-label" data-i18n="stat_total_playtime">Total Play Time</span>
+                            <h3 class="stat-value" id="stat-total-time">0h 0m</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon-wrapper blue">
+                            <i data-lucide="gamepad-2"></i>
+                        </div>
+                        <div class="stat-data">
+                            <span class="stat-label" data-i18n="stat_tracked_games">Tracked Games</span>
+                            <h3 class="stat-value" id="stat-total-games">0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon-wrapper green">
+                            <i data-lucide="play-circle"></i>
+                        </div>
+                        <div class="stat-data">
+                            <span class="stat-label" data-i18n="stat_total_sessions">Total Sessions</span>
+                            <h3 class="stat-value" id="stat-total-sessions">0</h3>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon-wrapper orange">
+                            <i data-lucide="shield-alert"></i>
+                        </div>
+                        <div class="stat-data">
+                            <span class="stat-label" data-i18n="stat_idle_saved">Idle Time Saved</span>
+                            <h3 class="stat-value" id="stat-idle-saved">0h 0m</h3>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Chart and Recent Activity -->
+                <div class="dashboard-details">
+                    <div class="detail-card chart-card">
+                        <div class="card-header">
+                            <h3 data-i18n="chart_title" id="chart-view-title">Play Time Distribution (Last 7 Days)</h3>
+                            <div class="chart-filter-buttons" style="display: flex; gap: 6px;">
+                                <button class="btn btn-secondary active" id="btn-chart-7d" onclick="setChartViewFilter('7d')">7d</button>
+                                <button class="btn btn-secondary" id="btn-chart-30d" onclick="setChartViewFilter('30d')">30d</button>
+                                <button class="btn btn-secondary" id="btn-chart-1y" onclick="setChartViewFilter('1y')">1y</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="playtime-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-card recent-activity-card">
+                        <div class="card-header">
+                            <h3 data-i18n="recent_sessions_title">Recent Sessions</h3>
+                            <button class="btn btn-text" onclick="switchTab('history-tab')" data-i18n="view_all">View All</button>
+                        </div>
+                        <div class="recent-list" id="dashboard-recent-sessions">
+                            <div class="empty-state">
+                                <i data-lucide="hourglass"></i>
+                                <p data-i18n="no_sessions">No gameplay sessions recorded yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Yearly Heatmap & Peak Playtimes -->
+                <div class="dashboard-details extra-analytics" style="margin-top: 24px;">
+                    <div class="detail-card heatmap-card" style="flex: 2;">
+                        <div class="card-header">
+                            <h3>Gaming Heatmap (Yearly Activity)</h3>
+                        </div>
+                        <div class="heatmap-wrapper" id="yearly-heatmap-wrapper">
+                            <div class="heatmap" id="yearly-heatmap"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-card circadian-card" style="flex: 1;">
+                        <div class="card-header">
+                            <h3>Peak Play Times (Hour of Day)</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="circadian-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gameplay Insights Panel -->
+                <div class="detail-card insights-card" style="margin-top: 24px;">
+                    <div class="card-header">
+                        <h3>Gameplay Insights</h3>
+                    </div>
+                    <div class="insights-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; padding: 10px 0;">
+                        <div class="insight-item" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 14px; border-radius: var(--border-radius-md);">
+                            <span class="insight-label" style="font-size: 12px; color: var(--text-muted); font-weight: 500;">Most Played this Week</span>
+                            <h4 class="insight-val" id="insight-most-played" style="font-family: var(--font-title); font-size: 18px; margin-top: 6px; font-weight: 700; color: var(--accent-purple);">—</h4>
+                        </div>
+                        <div class="insight-item" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 14px; border-radius: var(--border-radius-md);">
+                            <span class="insight-label" style="font-size: 12px; color: var(--text-muted); font-weight: 500;">Avg Daily Session Length</span>
+                            <h4 class="insight-val" id="insight-avg-length" style="font-family: var(--font-title); font-size: 18px; margin-top: 6px; font-weight: 700; color: var(--accent-purple);">—</h4>
+                        </div>
+                        <div class="insight-item" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 14px; border-radius: var(--border-radius-md);">
+                            <span class="insight-label" style="font-size: 12px; color: var(--text-muted); font-weight: 500;">Active vs. Idle Ratio</span>
+                            <h4 class="insight-val" id="insight-idle-ratio" style="font-family: var(--font-title); font-size: 18px; margin-top: 6px; font-weight: 700; color: var(--accent-purple);">—</h4>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Personal Bests (Longest Sessions) -->
+                <div class="detail-card pb-card" style="margin-top: 24px;">
+                    <div class="card-header">
+                        <h3>Personal Bests (Longest Sessions)</h3>
+                    </div>
+                    <div class="pb-grid" id="longest-sessions-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; padding: 16px;">
+                        <div class="empty-state" style="grid-column: 1/-1;">
+                            <i data-lucide="award"></i>
+                            <p>No records registered yet.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB CONTENT: Library -->
+            <div class="tab-content" id="library-tab">
+                <header class="tab-header flex-header">
+                    <div>
+                        <h2 data-i18n="library_title">Games Library</h2>
+                        <p class="subtitle" data-i18n="library_subtitle">Add and manage the PC games you want to track.</p>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-secondary" id="open-scan-roms-btn">
+                            <i data-lucide="scan"></i>
+                            <span>Scan ROMs Folder</span>
+                        </button>
+                        <button class="btn btn-primary" id="open-add-game-btn">
+                            <i data-lucide="plus"></i>
+                            <span data-i18n="add_new_game">Add New Game</span>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Library Filters -->
+                <section class="filter-bar">
+                    <div class="filter-group search-filter">
+                        <i data-lucide="search" class="filter-icon"></i>
+                        <input type="text" id="library-search" placeholder="Search library..." data-i18n="library_search_placeholder">
+                    </div>
+                    <div class="filter-group">
+                        <select id="library-filter-platform">
+                            <option value="all" data-i18n="all_platforms">All Platforms</option>
+                            <option value="Steam">Steam</option>
+                            <option value="Epic Games">Epic Games</option>
+                            <option value="GOG">GOG</option>
+                            <option value="Xbox">Xbox</option>
+                            <option value="PlayStation">PlayStation</option>
+                            <option value="Nintendo">Nintendo</option>
+                            <option value="Emulator">Emulator</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <select id="library-filter-category">
+                            <option value="all">All Statuses</option>
+                            <option value="Currently Playing">Currently Playing</option>
+                            <option value="Backlog">Backlog</option>
+                            <option value="Dropped">Dropped</option>
+                            <option value="100% Completed">100% Completed</option>
+                            <option value="Multiplayer">Multiplayer</option>
+                        </select>
+                    </div>
+
+                    <!-- Card Size Toggler -->
+                    <div class="filter-group card-size-toggle" style="display: flex; align-items: center; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 2px; gap: 2px; margin-left: auto;">
+                        <button type="button" class="btn-size-toggle active" id="btn-size-normal" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 6px 12px; border-radius: var(--border-radius-sm); font-weight: 500; font-size: 12px; display: flex; align-items: center; gap: 6px; transition: var(--transition-smooth);" title="Normal Grid Cards">
+                            <i data-lucide="grid" style="width: 14px; height: 14px;"></i>
+                            <span>Normal</span>
+                        </button>
+                        <button type="button" class="btn-size-toggle" id="btn-size-large" style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 6px 12px; border-radius: var(--border-radius-sm); font-weight: 500; font-size: 12px; display: flex; align-items: center; gap: 6px; transition: var(--transition-smooth);" title="Large Grid Cards">
+                            <i data-lucide="layout-grid" style="width: 14px; height: 14px;"></i>
+                            <span>Large</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Active Series Filter Banner -->
+                <div id="series-filter-active-container" class="hidden" style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px; background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.25); padding: 8px 16px; border-radius: 8px; font-size: 14px;">
+                    <i data-lucide="folder" style="width: 16px; height: 16px; color: var(--accent-purple);"></i>
+                    <span>Series: <strong id="series-filter-name" style="color: var(--accent-purple);"></strong></span>
+                    <button class="btn btn-secondary btn-icon-only" onclick="clearSeriesFilter()" style="padding: 0; width: 24px; height: 24px; min-height: 24px; margin-left: auto; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);" title="Clear Series Filter">
+                        <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                    </button>
+                </div>
+
+                <!-- Games Grid -->
+                <section class="games-grid" id="library-games-grid">
+                    <!-- Dynamic Game Cards will go here -->
+                    <div class="empty-state grid-full">
+                        <i data-lucide="gamepad-2" class="large-icon"></i>
+                        <h3>Your library is empty</h3>
+                        <p>Register your games to begin tracking play time automatically.</p>
+                        <button class="btn btn-primary" onclick="openModal('add-game-modal')">
+                            <i data-lucide="plus"></i> Add Game
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- TAB CONTENT: Finished Games -->
+            <div class="tab-content" id="finished-tab">
+                <header class="tab-header">
+                    <h2 data-i18n="finished_title">Finished Games</h2>
+                    <p class="subtitle" data-i18n="finished_subtitle">Your completed achievements and total playtimes.</p>
+                </header>
+
+                <!-- Finished Games Grid -->
+                <section class="games-grid" id="finished-games-grid">
+                    <div class="empty-state grid-full">
+                        <i data-lucide="trophy" class="large-icon" style="color: var(--warning);"></i>
+                        <h3 data-i18n="finished_empty_title">No games logged as finished yet</h3>
+                        <p data-i18n="finished_empty_desc">When you finish playing a game, click "Finish" in the library to save it here!</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- TAB CONTENT: History Log -->
+            <div class="tab-content" id="history-tab">
+                <header class="tab-header flex-header">
+                    <div>
+                        <h2 data-i18n="history_title">Session History</h2>
+                        <p class="subtitle" data-i18n="history_subtitle">Complete history of every recorded gaming session.</p>
+                    </div>
+                    <button class="btn btn-secondary" id="open-manual-log-btn">
+                        <i data-lucide="file-signature"></i>
+                        <span data-i18n="log_session_manually">Log Session Manually</span>
+                    </button>
+                </header>
+
+                <!-- History Filters -->
+                <section class="filter-bar">
+                    <div class="filter-group search-filter">
+                        <i data-lucide="search" class="filter-icon"></i>
+                        <input type="text" id="history-search" placeholder="Search by game name..." data-i18n="history_search_placeholder">
+                    </div>
+                    <div class="filter-group">
+                        <select id="history-filter-game">
+                            <option value="all" data-i18n="all_games">All Games</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <select id="history-filter-platform">
+                            <option value="all" data-i18n="all_platforms">All Platforms</option>
+                            <option value="Steam">Steam</option>
+                            <option value="Epic Games">Epic Games</option>
+                            <option value="GOG">GOG</option>
+                            <option value="Xbox">Xbox</option>
+                            <option value="PlayStation">PlayStation</option>
+                            <option value="Nintendo">Nintendo</option>
+                            <option value="Emulator">Emulator</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <select id="history-filter-type">
+                            <option value="all" data-i18n="all_types">All Types</option>
+                            <option value="auto" data-i18n="auto_only">Automatic Only</option>
+                            <option value="manual" data-i18n="manual_only">Manual Only</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-icon-only" id="btn-refresh-history" title="Refresh history">
+                        <i data-lucide="refresh-cw"></i>
+                    </button>
+                </section>
+
+                <!-- History Table -->
+                <section class="history-table-container">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="th_game">Game</th>
+                                <th data-i18n="th_date">Date</th>
+                                <th data-i18n="th_start_time">Start Time</th>
+                                <th data-i18n="th_end_time">End Time</th>
+                                <th data-i18n="th_active_playtime">Active Playtime</th>
+                                <th data-i18n="th_idle_pauses">Idle Pauses</th>
+                                <th data-i18n="th_method">Method</th>
+                                <th data-i18n="th_diary" style="text-align: center;">Diary</th>
+                                <th style="text-align: center;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <!-- Dynamic Table Rows -->
+                            <tr>
+                                <td colspan="8" class="text-center" data-i18n="loading_history">Loading session history...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+
+            <!-- TAB CONTENT: Settings -->
+            <div class="tab-content" id="settings-tab">
+                <header class="tab-header">
+                    <h2 data-i18n="settings_title">Application Settings</h2>
+                    <p class="subtitle" data-i18n="settings_subtitle">Configure tracking behaviors and UI customizations.</p>
+                </header>
+
+                <section class="settings-container">
+                    <div class="settings-card">
+                        <h3 data-i18n="settings_tracking_config">Tracking Configuration</h3>
+                        
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label for="global-idle-timeout-slider" data-i18n="settings_idle_timeout">Default Idle Timeout</label>
+                                <p class="setting-desc" data-i18n="settings_idle_timeout_desc">Time in minutes of inactivity before playtime tracking pauses.</p>
+                            </div>
+                            <div class="setting-control flex-control">
+                                <input type="range" id="global-idle-timeout-slider" min="1" max="30" value="5" class="slider">
+                                <span class="slider-value" id="global-idle-timeout-val">5 min</span>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label data-i18n="settings_polling_interval">Process Polling Interval</label>
+                                <p class="setting-desc" data-i18n="settings_polling_interval_desc">How frequently (in seconds) the background task checks running processes.</p>
+                            </div>
+                            <div class="setting-control">
+                                <span class="badge" data-i18n="settings_polling_interval_val">2 seconds (Optimal)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3 data-i18n="settings_interface_theme">Interface & Theme</h3>
+                        
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label for="theme-selector" data-i18n="settings_visual_theme">Visual Theme</label>
+                                <p class="setting-desc" data-i18n="settings_visual_theme_desc">Choose between a premium dark theme or high contrast light theme.</p>
+                            </div>
+                            <div class="setting-control">
+                                <select id="theme-selector">
+                                    <option value="dark" data-i18n="settings_theme_dark">Sleek Dark (Recommended)</option>
+                                    <option value="light" data-i18n="settings_theme_light">Crisp Light</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label for="accent-selector">Theme Color Accent</label>
+                                <p class="setting-desc">Select the primary highlights accent color of the interface.</p>
+                            </div>
+                            <div class="setting-control">
+                                <select id="accent-selector">
+                                    <option value="purple" selected>Sleek Purple</option>
+                                    <option value="yellow">Cyberpunk Yellow</option>
+                                    <option value="green">Xbox Green</option>
+                                    <option value="blue">PlayStation Blue</option>
+                                    <option value="red">Nintendo Red</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label for="language-selector" data-i18n="settings_language">Preferred Language</label>
+                                <p class="setting-desc" data-i18n="settings_language_desc">Choose your preferred language for the interface.</p>
+                            </div>
+                            <div class="setting-control">
+                                <select id="language-selector">
+                                    <option value="en">English (UK)</option>
+                                    <option value="vi">Tiếng Việt</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label data-i18n="settings_auto_start">Auto-Start with Windows</label>
+                                <p class="setting-desc" data-i18n="settings_auto_start_desc">Automatically launch the app minimized in the system tray when Windows boots up.</p>
+                            </div>
+                            <div class="setting-control">
+                                <label class="switch">
+                                    <input type="checkbox" id="auto-start-checkbox">
+                                    <span class="switch-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label>Discord Rich Presence</label>
+                                <p class="setting-desc">Display the currently tracked game on your Discord status dynamically.</p>
+                            </div>
+                            <div class="setting-control">
+                                <label class="switch">
+                                    <input type="checkbox" id="discord-rpc-checkbox">
+                                    <span class="switch-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label>Continuous Break Alarm</label>
+                                <p class="setting-desc">Alert you to stand up and take a break after continuous hours of play.</p>
+                            </div>
+                            <div class="setting-control">
+                                <select id="break-alarm-selector">
+                                    <option value="0" selected>Disabled (Off)</option>
+                                    <option value="30">30 Minutes</option>
+                                    <option value="60">1 Hour</option>
+                                    <option value="90">1.5 Hours</option>
+                                    <option value="120">2 Hours</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label>Gamepad Battery Level (XInput)</label>
+                                <p class="setting-desc">Monitors battery status of connected controller.</p>
+                            </div>
+                            <div class="setting-control" id="controller-battery-status-wrapper">
+                                <span class="badge" id="controller-battery-badge" style="background-color: var(--text-muted); color: var(--bg-card);">Disconnected</span>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label>RAM Working Set Purger</label>
+                                <p class="setting-desc">Reclaim standby RAM working sets to optimize gaming performance.</p>
+                            </div>
+                            <div class="setting-control">
+                                <button type="button" class="btn btn-warning" id="btn-purge-ram-now" style="padding: 8px 16px;">
+                                    <i data-lucide="cpu" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                                    <span>Purge Standby RAM</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label data-i18n="settings_tutorial">Welcome Tutorial</label>
+                                <p class="setting-desc" data-i18n="settings_tutorial_desc">Replay the onboarding slides to view how the application works.</p>
+                            </div>
+                            <div class="setting-control">
+                                <button type="button" class="btn btn-secondary" id="btn-replay-tutorial" style="padding: 8px 16px;">
+                                    <i data-lucide="help-circle" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                                    <span data-i18n="settings_replay_tour">Replay Tour</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3>Manage Series List</h3>
+                        <p class="setting-desc" style="margin-bottom: 16px;">Define and manage game series/franchise names used in your library.</p>
+                        
+                        <!-- Add Series Name Form -->
+                        <div class="setting-row" style="border-bottom: 1px solid var(--border-color); padding-bottom: 16px; margin-bottom: 16px; align-items: flex-end;">
+                            <div class="setting-info" style="flex: 1;">
+                                <label for="new-series-name-input">Add New Series</label>
+                                <input type="text" id="new-series-name-input" placeholder="e.g. Dark Souls" style="width: 100%; max-width: 300px; margin-top: 8px;">
+                            </div>
+                            <div class="setting-control">
+                                <button type="button" class="btn btn-primary" id="btn-add-global-series" style="padding: 8px 16px;">
+                                    <i data-lucide="plus" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                                    <span>Add Series</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Render Series List -->
+                        <div id="settings-series-list-container" style="display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; padding-right: 4px;">
+                            <!-- Series items will be dynamically generated here -->
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3>Backup & Restore Database</h3>
+                        <label for="library-csv" data-i18n="import_library_csv">Import library CSV</label>
+                        <input type="file" id="library-csv" accept=".csv,text/csv">
+                        <p id="library-csv-result" role="status"></p>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label>Export Database</label>
+                                <p class="setting-desc">Download your entire gameplay database, settings, and library history as a JSON file.</p>
+                            </div>
+                            <div class="setting-control">
+                                <a href="/api/settings/backup" download="playtime_backup.json" class="btn btn-primary" id="btn-export-backup" style="padding: 8px 16px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+                                    <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+                                    <span>Download Backup</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <label>Import Database Backup</label>
+                                <p class="setting-desc">Restore or migrate history by uploading a previously exported playtime JSON backup file.</p>
+                            </div>
+                            <div class="setting-control">
+                                <input type="file" id="import-backup-file" accept=".json" style="display: none;">
+                                <button type="button" class="btn btn-secondary" onclick="document.getElementById('import-backup-file').click()" style="padding: 8px 16px;">
+                                    <i data-lucide="upload" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
+                                    <span>Upload Backup</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3 data-i18n="settings_about_title">About PlayTime Tracker</h3>
+                        <div class="about-info">
+                            <p><strong data-i18n="settings_about_version">Version:</strong> 1.4.0</p>
+                            <p><strong data-i18n="settings_about_env">Environment:</strong> Windows Local App (Python Backend + HTML/CSS/JS Frontend)</p>
+                            <p><strong data-i18n="settings_about_data">Data Location:</strong> <code>d:\Projects\playtimecount\data.json</code></p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: Add Game -->
+    <div class="modal-overlay" id="add-game-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 data-i18n="modal_add_title">Add New Game</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="add-game-form">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="add-game-name" data-i18n="modal_game_name">Game Name</label>
+                        <input type="text" id="add-game-name" placeholder="e.g. Witcher 3: Wild Hunt" data-i18n="modal_game_name_placeholder" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-game-series">Game Series / Franchise (Optional)</label>
+                        <select id="add-game-series"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-game-process" data-i18n="modal_process_name">Executable / Process Name</label>
+                        <input type="text" id="add-game-process" placeholder="e.g. witcher3.exe" data-i18n="modal_process_name_placeholder" required>
+                        <small class="form-help" data-i18n="modal_process_name_help">The process name of the game executable as it appears in Windows Task Manager.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-game-window-title" data-i18n="modal_window_filter">Window Title Filter (Optional)</label>
+                        <input type="text" id="add-game-window-title" placeholder="e.g. Demon's Souls" data-i18n="modal_window_filter_placeholder">
+                        <small class="form-help" data-i18n="modal_window_filter_help">Only track when the game window title contains this text. **Required for emulators** (e.g. if process is 'rpcs3.exe' and game is 'Demon's Souls').</small>
+                    </div>
+                    <div class="form-group">
+                        <button type="button" id="scan-running-windows">Find running games</button>
+                        <select id="running-game-results" aria-label="Running windows" hidden></select>
+                        <label for="add-game-idle" data-i18n="modal_idle_threshold">Custom Idle Threshold (Minutes)</label>
+                        <input type="number" id="add-game-idle" min="1" max="60" placeholder="5" value="5">
+                        <small class="form-help" data-i18n="modal_idle_threshold_help">Leave empty to use global default idle threshold.</small>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="add-game-platform" data-i18n="modal_platform">Gaming Platform</label>
+                            <select id="add-game-platform">
+                                <option value="Steam">Steam</option>
+                                <option value="Epic Games">Epic Games</option>
+                                <option value="GOG">GOG</option>
+                                <option value="Xbox">Xbox</option>
+                                <option value="PlayStation">PlayStation</option>
+                                <option value="Nintendo">Nintendo</option>
+                                <option value="Emulator">Emulator</option>
+                                <option value="Other" selected>Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add-game-playtime-goal" data-i18n="modal_playtime_goal">Playtime Goal (Hours)</label>
+                            <input type="number" id="add-game-playtime-goal" min="1" placeholder="e.g. 50" data-i18n="modal_playtime_goal_placeholder">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="add-game-guide-url">Wiki/Guide Link</label>
+                            <input type="text" id="add-game-guide-url" placeholder="e.g. https://ign.com/guides/etc">
+                        </div>
+                        <div class="form-group">
+                            <label for="add-game-soundtrack-url">Soundtrack Link (YouTube/Spotify URL)</label>
+                            <input type="text" id="add-game-soundtrack-url" placeholder="e.g. https://www.youtube.com/embed/... or spotify link">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="add-game-cpu-priority">CPU Priority Profile</label>
+                            <select id="add-game-cpu-priority">
+                                <option value="normal" selected>Normal</option>
+                                <option value="idle">Idle (Background)</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="add-game-power-plan">Windows Power Plan GUID</label>
+                            <input type="text" id="add-game-power-plan" placeholder="e.g. 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c">
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="add-game-save-path">Saves Folder Path (Backups)</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="add-game-save-path" placeholder="e.g. C:\Users\name\Documents\My Games\EldenRing" style="flex-grow: 1;">
+                            <button type="button" class="btn btn-secondary" onclick="browseSavesFolder('add-game-save-path')" style="padding: 10px 14px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;"><i data-lucide="folder-open" style="width: 16px; height: 16px;"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                        <input type="checkbox" id="add-game-auto-backup" style="width: auto;">
+                        <label for="add-game-auto-backup" style="margin-bottom: 0;">Enable Automatic Save Backups (Rotates last 5 backups)</label>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="add-game-category">Library Category / Status</label>
+                        <select id="add-game-category">
+                            <option value="Currently Playing" selected>Currently Playing</option>
+                            <option value="Backlog">Backlog</option>
+                            <option value="Dropped">Dropped</option>
+                            <option value="100% Completed">100% Completed</option>
+                            <option value="Multiplayer">Multiplayer</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Steam Cover Search</label>
+                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                            <input type="text" id="add-game-cover-search" placeholder="Enter game title to search Steam DB...">
+                            <button type="button" class="btn btn-secondary" id="btn-search-cover-add" style="padding: 8px 16px;">Search</button>
+                        </div>
+                        <div id="add-game-cover-results" class="cover-results-grid hidden" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-height: 320px; overflow-y: auto; background: var(--bg-card); padding: 8px; border-radius: 6px;"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="modal_cover_art">Game Cover Art (Optional)</label>
+                        <div class="cover-upload-zone" id="add-game-cover-dropzone">
+                            <i data-lucide="image-plus" class="upload-icon"></i>
+                            <p class="upload-text" data-i18n="upload_cover_text">Drag & drop cover art here, or click to upload</p>
+                            <input type="file" id="add-game-cover-file" accept="image/*" class="hidden">
+                            <div class="cover-preview-container hidden" id="add-game-cover-preview-container">
+                                <img src="" alt="Preview" class="cover-preview" id="add-game-cover-preview">
+                                <button type="button" class="btn-remove-preview" id="add-game-btn-remove-preview">
+                                    <i data-lucide="x"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-close-modal" data-i18n="btn_cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="btn_add_game">Add Game</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Edit Game -->
+    <div class="modal-overlay" id="edit-game-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 data-i18n="modal_edit_title">Edit Game Details</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="edit-game-form">
+                <input type="hidden" id="edit-game-id">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="edit-game-name" data-i18n="modal_game_name">Game Name</label>
+                        <input type="text" id="edit-game-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-game-series">Game Series / Franchise (Optional)</label>
+                        <select id="edit-game-series"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-game-process" data-i18n="modal_process_name">Executable / Process Name</label>
+                        <input type="text" id="edit-game-process" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-game-window-title" data-i18n="modal_window_filter">Window Title Filter (Optional)</label>
+                        <input type="text" id="edit-game-window-title">
+                        <small class="form-help" data-i18n="modal_window_filter_edit_help">Only track when the window title contains this text. Leave empty to track by process name only.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-game-idle" data-i18n="modal_idle_threshold">Custom Idle Threshold (Minutes)</label>
+                        <input type="number" id="edit-game-idle" min="1" max="60">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-game-playtime" data-i18n="modal_cumulative_playtime">Cumulative Play Time (Hours)</label>
+                        <input type="number" id="edit-game-playtime" step="0.1" min="0" required>
+                        <small class="form-help" data-i18n="modal_cumulative_playtime_help">Manually adjust seed playtime in hours (e.g. if you already played 20 hours before using this tracker).</small>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="edit-game-platform" data-i18n="modal_platform">Gaming Platform</label>
+                            <select id="edit-game-platform">
+                                <option value="Steam">Steam</option>
+                                <option value="Epic Games">Epic Games</option>
+                                <option value="GOG">GOG</option>
+                                <option value="Xbox">Xbox</option>
+                                <option value="PlayStation">PlayStation</option>
+                                <option value="Nintendo">Nintendo</option>
+                                <option value="Emulator">Emulator</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-game-playtime-goal" data-i18n="modal_playtime_goal">Playtime Goal (Hours)</label>
+                            <input type="number" id="edit-game-playtime-goal" min="1" placeholder="e.g. 50" data-i18n="modal_playtime_goal_placeholder">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="edit-game-guide-url">Wiki/Guide Link</label>
+                            <input type="text" id="edit-game-guide-url" placeholder="e.g. https://ign.com/guides/etc">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-game-soundtrack-url">Soundtrack Link (YouTube/Spotify URL)</label>
+                            <input type="text" id="edit-game-soundtrack-url" placeholder="e.g. https://www.youtube.com/embed/... or spotify link">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="edit-game-cpu-priority">CPU Priority Profile</label>
+                            <select id="edit-game-cpu-priority">
+                                <option value="normal" selected>Normal</option>
+                                <option value="idle">Idle (Background)</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-game-power-plan">Windows Power Plan GUID</label>
+                            <input type="text" id="edit-game-power-plan" placeholder="e.g. 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c">
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="edit-game-save-path">Saves Folder Path (Backups)</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="edit-game-save-path" placeholder="e.g. C:\Users\name\Documents\My Games\EldenRing" style="flex-grow: 1;">
+                            <button type="button" class="btn btn-secondary" onclick="browseSavesFolder('edit-game-save-path')" style="padding: 10px 14px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;"><i data-lucide="folder-open" style="width: 16px; height: 16px;"></i></button>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                        <input type="checkbox" id="edit-game-auto-backup" style="width: auto;">
+                        <label for="edit-game-auto-backup" style="margin-bottom: 0;">Enable Automatic Save Backups (Rotates last 5 backups)</label>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="edit-game-category">Library Category / Status</label>
+                        <select id="edit-game-category">
+                            <option value="Currently Playing">Currently Playing</option>
+                            <option value="Backlog">Backlog</option>
+                            <option value="Dropped">Dropped</option>
+                            <option value="100% Completed">100% Completed</option>
+                            <option value="Multiplayer">Multiplayer</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Steam Cover Search</label>
+                        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                            <input type="text" id="edit-game-cover-search" placeholder="Enter game title to search Steam DB...">
+                            <button type="button" class="btn btn-secondary" id="btn-search-cover-edit" style="padding: 8px 16px;">Search</button>
+                        </div>
+                        <div id="edit-game-cover-results" class="cover-results-grid hidden" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-height: 320px; overflow-y: auto; background: var(--bg-card); padding: 8px; border-radius: 6px;"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="modal_cover_art">Game Cover Art (Optional)</label>
+                        <div class="cover-upload-zone" id="edit-game-cover-dropzone">
+                            <i data-lucide="image-plus" class="upload-icon"></i>
+                            <p class="upload-text" data-i18n="upload_cover_text">Drag & drop cover art here, or click to upload</p>
+                            <input type="file" id="edit-game-cover-file" accept="image/*" class="hidden">
+                            <div class="cover-preview-container hidden" id="edit-game-cover-preview-container">
+                                <img src="" alt="Preview" class="cover-preview" id="edit-game-cover-preview">
+                                <button type="button" class="btn-remove-preview" id="edit-game-btn-remove-preview">
+                                    <i data-lucide="x"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-close-modal" data-i18n="btn_cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="btn_save_changes">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Log Manual Session -->
+    <div class="modal-overlay" id="manual-log-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 data-i18n="modal_manual_title">Log Gameplay Manually</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="manual-log-form">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="manual-log-game" data-i18n="modal_select_game">Select Game</label>
+                        <select id="manual-log-game" required>
+                            <option value="" data-i18n="choose_game">-- Choose game --</option>
+                            <option value="custom" data-i18n="custom_game_not_in_library">-- Custom Game (Not in library) --</option>
+                        </select>
+                    </div>
+                    <div class="form-group hidden" id="manual-custom-game-name-group">
+                        <label for="manual-custom-game-name" data-i18n="modal_custom_game_name">Custom Game Name</label>
+                        <input type="text" id="manual-custom-game-name" placeholder="Enter game name" data-i18n="modal_custom_game_name_placeholder">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="manual-log-start" data-i18n="modal_start_date">Start Date & Time</label>
+                            <input type="datetime-local" id="manual-log-start" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="manual-log-end" data-i18n="modal_end_date">End Date & Time</label>
+                            <input type="datetime-local" id="manual-log-end" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="manual-log-duration" data-i18n="modal_net_duration">Net Play Duration (Minutes)</label>
+                        <input type="number" id="manual-log-duration" min="1" placeholder="e.g. 90" data-i18n="modal_net_duration_placeholder" required>
+                        <small class="form-help" data-i18n="modal_net_duration_help">Net playtime (excluding any away/idle time) during this range.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="manual-log-diary" data-i18n="modal_diary_notes">Session Journal / Notes (Optional)</label>
+                        <textarea id="manual-log-diary" rows="4" placeholder="Add optional diary notes for this manual session..." data-i18n="manual_log_diary_placeholder"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-close-modal" data-i18n="btn_cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="btn_save_session">Save Session</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Diary Entry -->
+    <div class="modal-overlay" id="diary-entry-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 data-i18n="modal_diary_title">Gaming Diary / Notes</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="diary-entry-form">
+                <input type="hidden" id="diary-session-id">
+                <div class="modal-body">
+                    <div class="diary-game-info">
+                        <span class="active-label" id="diary-game-platform-tag">STEAM</span>
+                        <h4 id="diary-game-title">Witcher 3: Wild Hunt</h4>
+                        <span class="diary-session-time text-muted" id="diary-session-date">July 19, 2026</span>
+                    </div>
+                    <div class="form-group" style="margin-top: 10px;">
+                        <label for="diary-playtime-input">Session Playtime (Minutes)</label>
+                        <input type="number" id="diary-playtime-input" min="1" step="any" placeholder="e.g. 60" required style="width: 100%; padding: 10px; background-color: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--border-radius-md); color: var(--text-primary);">
+                    </div>
+                    <div class="form-group" style="margin-top: 10px;">
+                        <label for="diary-text-content" data-i18n="modal_diary_notes">Session Journal / Notes</label>
+                        <textarea id="diary-text-content" rows="6" placeholder="Describe your gameplay session! Achievements unlocked, bosses defeated, or story progress made..." data-i18n="modal_diary_notes_placeholder"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Session Tags (comma-separated)</label>
+                        <input type="text" id="diary-tags" placeholder="e.g. grinding, boss fight, story, multiplayer">
+                    </div>
+                    <div class="form-group">
+                        <label>Session Media Attachment (Optional Video/Image)</label>
+                        <div class="cover-upload-zone" id="diary-media-dropzone" style="height: 120px;">
+                            <i data-lucide="video" class="upload-icon" style="width: 24px; height: 24px;"></i>
+                            <p class="upload-text" style="font-size: 11px;">Drag & drop image/mp4 clip here, or click to upload</p>
+                            <input type="file" id="diary-media-file" accept="image/*,video/mp4" class="hidden">
+                            <div class="cover-preview-container hidden" id="diary-media-preview-container">
+                                <img src="" alt="Preview" class="cover-preview hidden" id="diary-media-img-preview" style="max-height: 80px; width: auto;">
+                                <video src="" class="cover-preview hidden" id="diary-media-video-preview" controls style="max-height: 80px; width: auto;"></video>
+                                <button type="button" class="btn-remove-preview" id="diary-media-btn-remove" style="top: 2px; right: 2px;">
+                                    <i data-lucide="x"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-close-modal" data-i18n="btn_cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-i18n="btn_save_diary">Save Journal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: View Session Journal Details -->
+    <div class="modal-overlay" id="view-journal-detail-modal" style="z-index: 10001;">
+        <div class="modal-card" style="max-width: 550px; width: 90%;">
+            <div class="modal-header">
+                <h3>Session Journal Details</h3>
+                <button type="button" class="btn-close-modal" onclick="closeModal('view-journal-detail-modal')"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body" style="display: flex; flex-direction: column; gap: 16px; padding: 20px;">
+                <div class="diary-game-info" style="border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+                    <span class="active-label" id="view-journal-platform-tag" style="background-color: var(--accent-purple); color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase;">STEAM</span>
+                    <h4 id="view-journal-game-title" style="font-family: var(--font-title); font-size: 20px; font-weight: 700; margin: 4px 0; color: #fff;">Witcher 3: Wild Hunt</h4>
+                    <span class="diary-session-time text-muted" id="view-journal-session-date" style="font-size: 12px;">July 19, 2026</span>
+                </div>
+                
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 120px;">
+                        <span class="text-muted" style="font-size: 10px; text-transform: uppercase; font-weight: 600; display: block; margin-bottom: 4px; letter-spacing: 0.5px;">Play Duration</span>
+                        <span id="view-journal-playtime" style="font-family: var(--font-title); font-size: 16px; font-weight: 700; color: #fff;">1h 24m</span>
+                    </div>
+                    <div style="flex: 1; min-width: 120px;">
+                        <span class="text-muted" style="font-size: 10px; text-transform: uppercase; font-weight: 600; display: block; margin-bottom: 4px; letter-spacing: 0.5px;">Idle / Paused Time</span>
+                        <span id="view-journal-idletime" style="font-family: var(--font-title); font-size: 16px; font-weight: 700; color: var(--text-muted);">12m</span>
+                    </div>
+                </div>
+
+                <div id="view-journal-tags-container" style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    <!-- tags dynamically loaded -->
+                </div>
+
+                <div class="form-group" style="margin-top: 5px;">
+                    <span class="text-muted" style="font-size: 10px; text-transform: uppercase; font-weight: 600; display: block; margin-bottom: 6px; letter-spacing: 0.5px;">Notes & Journal Entry</span>
+                    <div id="view-journal-notes-text" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px 16px; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; max-height: 180px; overflow-y: auto; color: var(--text-secondary);">
+                        <!-- text -->
+                    </div>
+                </div>
+
+                <div id="view-journal-media-container" class="form-group" style="margin-top: 5px; display: none;">
+                    <span class="text-muted" style="font-size: 10px; text-transform: uppercase; font-weight: 600; display: block; margin-bottom: 6px; letter-spacing: 0.5px;">Attached Media</span>
+                    <div style="background: #050505; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; max-height: 280px; padding: 4px;">
+                        <img src="" id="view-journal-img-preview" style="max-width: 100%; max-height: 270px; display: none; object-fit: contain; border-radius: 4px; cursor: pointer;" onclick="window.open(this.src, '_blank')">
+                        <video src="" id="view-journal-video-preview" controls style="max-width: 100%; max-height: 270px; display: none; object-fit: contain; border-radius: 4px;"></video>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; padding: 15px 20px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('view-journal-detail-modal')">Close</button>
+                <button type="button" class="btn btn-primary" id="view-journal-btn-edit" style="display: flex; align-items: center; gap: 6px;">
+                    <i data-lucide="pencil" style="width: 14px; height: 14px;"></i>
+                    <span>Edit Journal</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Onboarding Tutorial -->
+    <div class="modal-overlay" id="onboarding-modal" style="z-index: 9999;">
+        <div class="modal-card onboarding-card">
+            <div class="onboarding-slides-container">
+                <!-- Slide 0: Language Select -->
+                <div class="onboarding-slide active" data-slide="0">
+                    <div class="onboarding-illustration">
+                        <i data-lucide="languages" class="large-icon pulse-animation" style="color: var(--accent-purple); width: 64px; height: 64px;"></i>
+                    </div>
+                    <h2>Choose Your Language / Chọn Ngôn Ngữ</h2>
+                    <p class="onboarding-text">Select your preferred language. You can change this anytime in Settings.</p>
+                    <p class="onboarding-text">Vui lòng chọn ngôn ngữ của bạn. Bạn có thể thay đổi thiết lập này bất kỳ lúc nào trong cài đặt.</p>
+                    <div class="lang-select-container">
+                        <button type="button" class="lang-btn active" id="btn-lang-en" onclick="setInitialLanguage('en')">
+                            <span class="lang-emoji">🇬🇧</span>
+                            <span class="lang-btn-name">English</span>
+                            <span class="lang-btn-sub">United Kingdom</span>
+                        </button>
+                        <button type="button" class="lang-btn" id="btn-lang-vi" onclick="setInitialLanguage('vi')">
+                            <span class="lang-emoji">🇻🇳</span>
+                            <span class="lang-btn-name">Tiếng Việt</span>
+                            <span class="lang-btn-sub">Việt Nam</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slide 1: Welcome -->
+                <div class="onboarding-slide" data-slide="1">
+                    <div class="onboarding-illustration">
+                        <i data-lucide="gamepad-2" class="large-icon" style="color: var(--accent-purple); width: 64px; height: 64px;"></i>
+                    </div>
+                    <h2 data-i18n="tour_slide1_title">Welcome to PlayTime!</h2>
+                    <p class="onboarding-text" data-i18n="tour_slide1_text">Let's take a quick 1-minute tour to help you set up and get the most out of your game tracking database.</p>
+                </div>
+
+                <!-- Slide 2: Active Tracking & Idle Threshold -->
+                <div class="onboarding-slide" data-slide="2">
+                    <div class="onboarding-illustration">
+                        <i data-lucide="hourglass" class="large-icon" style="color: var(--success); width: 48px; height: 48px; margin-bottom: 8px;"></i>
+                    </div>
+                    <h2 data-i18n="tour_slide2_title">Auto-Tracking & Smart Idle</h2>
+                    <p class="onboarding-text" data-i18n="tour_slide2_text1">Add your games to the library with their executable process names (e.g. <code>witcher3.exe</code>). The background tracker automatically detects when they launch and starts counting.</p>
+                    
+                    <!-- Visual Task Manager Mockup -->
+                    <div class="task-manager-mockup">
+                        <div class="tm-header">
+                            <span class="tm-title">Task Manager</span>
+                            <div class="tm-controls"><span>-</span><span>□</span><span class="tm-close">×</span></div>
+                        </div>
+                        <div class="tm-tabs">
+                            <span>Processes</span>
+                            <span>Performance</span>
+                            <span>App history</span>
+                            <span class="active">Details</span>
+                            <span>Services</span>
+                        </div>
+                        <div class="tm-table-header">
+                            <span style="width: 45%;">Name</span>
+                            <span style="width: 20%;">PID</span>
+                            <span style="width: 20%;">Status</span>
+                            <span style="width: 15%;">CPU</span>
+                        </div>
+                        <div class="tm-rows">
+                            <div class="tm-row">
+                                <span style="width: 45%;">explorer.exe</span>
+                                <span style="width: 20%;">4320</span>
+                                <span style="width: 20%;">Running</span>
+                                <span style="width: 15%;">0%</span>
+                            </div>
+                            <div class="tm-row highlight">
+                                <span style="width: 45%; font-weight: 700; color: var(--accent-purple);"><i data-lucide="arrow-right" class="inline-icon"></i> witcher3.exe</span>
+                                <span style="width: 20%;">9840</span>
+                                <span style="width: 20%; color: var(--success);">Running</span>
+                                <span style="width: 15%;">12%</span>
+                            </div>
+                            <div class="tm-row">
+                                <span style="width: 45%;">steam.exe</span>
+                                <span style="width: 20%;">1104</span>
+                                <span style="width: 20%;">Running</span>
+                                <span style="width: 15%;">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="onboarding-text subtext" data-i18n="tour_slide2_text3">Open <strong>Task Manager</strong> (Ctrl+Shift+Esc), head to the <strong>Details</strong> tab, and copy the exact name shown there.</p>
+                    <p class="onboarding-text subtext" data-i18n="tour_slide2_text2"><strong>If you walk away</strong>, the app detects keyboard/mouse inactivity and automatically pauses tracking after 5 minutes so your logs stay clean.</p>
+                </div>
+
+                <!-- Slide 3: Emulator Support -->
+                <div class="onboarding-slide" data-slide="3">
+                    <div class="onboarding-illustration">
+                        <i data-lucide="cpu" class="large-icon" style="color: var(--accent-purple); width: 48px; height: 48px; margin-bottom: 8px;"></i>
+                    </div>
+                    <h2 data-i18n="tour_slide3_title">Emulator & Shared Processes</h2>
+                    <p class="onboarding-text" data-i18n="tour_slide3_text1">Playing games on RPCS3, PCSX2, or Dolphin? They all share a single executable name (e.g. <code>rpcs3.exe</code>).</p>
+                    
+                    <!-- Emulator Title Bar Mockup -->
+                    <div class="emulator-mockup">
+                        <div class="emu-window">
+                            <div class="emu-title-bar">
+                                <div class="emu-logo-title">
+                                    <i data-lucide="terminal" style="width: 12px; height: 12px; margin-right: 4px;"></i>
+                                    <span>RPCS3 v0.0.32 | <strong>Demon's Souls [BLES00932]</strong></span>
+                                </div>
+                                <div class="emu-controls"><span>-</span><span>□</span><span>×</span></div>
+                            </div>
+                            <div class="emu-viewport">
+                                <i data-lucide="swords" style="width: 32px; height: 32px; opacity: 0.3;"></i>
+                                <span style="font-size: 10px; opacity: 0.5;">Game Screen Rendering</span>
+                            </div>
+                        </div>
+                        <div class="filter-arrow">
+                            <i data-lucide="arrow-down" style="color: var(--accent-purple);"></i>
+                            <span class="arrow-text" data-i18n="tour_slide3_arrow_desc">Window Title Filter matches: <code>Demon's Souls</code></span>
+                        </div>
+                    </div>
+                    
+                    <p class="onboarding-text subtext" data-i18n="tour_slide3_text2">Simply enter a <strong>Window Title Filter</strong> (e.g., <code>Demon's Souls</code>). The tracker will read the emulator's active window titles to log each game separately without double-counting!</p>
+                </div>
+
+                <!-- Slide 4: Finished Games & Logs -->
+                <div class="onboarding-slide" data-slide="4">
+                    <div class="onboarding-illustration">
+                        <i data-lucide="trophy" class="large-icon" style="color: var(--warning); width: 48px; height: 48px; margin-bottom: 8px;"></i>
+                    </div>
+                    <h2 data-i18n="tour_slide4_title">Finished Games (Trophy Room)</h2>
+                    <p class="onboarding-text" data-i18n="tour_slide4_text1">Finished a game? Click the Finish button on your library card! It will stop background tracking for that game and move it to your <strong>Finished Games</strong> trophy tab with all its final timings stored.</p>
+                    
+                    <!-- Library Card Button Action Mockup -->
+                    <div class="card-btn-mockup">
+                        <div class="mock-card">
+                            <div class="mock-card-header">
+                                <span class="mock-title">Elden Ring</span>
+                                <span class="mock-status" data-i18n="status_playing">Playing</span>
+                            </div>
+                            <div class="mock-card-body">
+                                <span>Total: 84h 12m</span>
+                            </div>
+                            <div class="mock-card-footer">
+                                <button class="mock-btn-secondary">⚙</button>
+                                <button class="mock-btn-success highlight">
+                                    <i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i> <span data-i18n="btn_finish">Finish</span>
+                                    <div class="cursor-pointer">
+                                        <i data-lucide="mouse-pointer-2"></i>
+                                    </div>
+                                </button>
+                                <button class="mock-btn-danger">🗑</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="onboarding-text subtext" data-i18n="tour_slide4_text2">You can reopen it anytime by clicking Play Again inside the Finished Games tab.</p>
+                </div>
+
+                <!-- Slide 5: System Tray & Closing -->
+                <div class="onboarding-slide" data-slide="5">
+                    <div class="onboarding-illustration">
+                        <i data-lucide="minimize" class="large-icon" style="color: var(--text-secondary); width: 64px; height: 64px;"></i>
+                    </div>
+                    <h2 data-i18n="tour_slide5_title">Run Silently in System Tray</h2>
+                    <p class="onboarding-text" data-i18n="tour_slide5_text1">Closing this window hides the tracker to your Windows System Tray (near the clock) so it keeps tracking in the background.</p>
+                    <p class="onboarding-text subtext" data-i18n="tour_slide5_text2">To shut down the app completely, right-click the purple controller icon in your tray and click Exit, or click Exit in the app menu.</p>
+                </div>
+            </div>
+
+            <!-- Onboarding Controls -->
+            <div class="onboarding-footer">
+                <button type="button" class="btn btn-secondary" id="onboarding-btn-prev" style="visibility: hidden;" data-i18n="btn_back">Back</button>
+                <div class="onboarding-dots">
+                    <span class="onboarding-dot active" data-dot="0"></span>
+                    <span class="onboarding-dot" data-dot="1"></span>
+                    <span class="onboarding-dot" data-dot="2"></span>
+                    <span class="onboarding-dot" data-dot="3"></span>
+                    <span class="onboarding-dot" data-dot="4"></span>
+                    <span class="onboarding-dot" data-dot="5"></span>
+                </div>
+                <button type="button" class="btn btn-primary" id="onboarding-btn-next" data-i18n="btn_next">Next</button>
+                <button type="button" class="btn btn-success hidden" id="onboarding-btn-finish" data-i18n="btn_get_started">Get Started!</button>
+            </div>
+            <button type="button" class="onboarding-skip-btn" id="onboarding-btn-skip" data-i18n="btn_skip_intro">Skip Intro</button>
+        </div>
+    </div>
+
+    <!-- MODAL: Scan ROMs -->
+    <div class="modal-overlay" id="scan-roms-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Scan Folder for ROMs</h3>
+                <button class="btn-close-modal"><i data-lucide="x"></i></button>
+            </div>
+            <form id="scan-roms-form">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="scan-roms-path">ROMs Folder Absolute Path</label>
+                        <input type="text" id="scan-roms-path" placeholder="e.g. D:\ROMs\PS3" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="scan-roms-emulator">Emulator Process Name</label>
+                        <input type="text" id="scan-roms-emulator" value="rpcs3.exe" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="scan-roms-platform">Gaming Platform Tag</label>
+                        <select id="scan-roms-platform">
+                            <option value="Emulator" selected>Emulator</option>
+                            <option value="Nintendo">Nintendo</option>
+                            <option value="PlayStation">PlayStation</option>
+                            <option value="Xbox">Xbox</option>
+                        </select>
+                    </div>
+                    <div id="scan-results-feedback" style="margin-top: 15px; font-weight: 500; font-size: 12px; color: var(--success);"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-close-modal" data-i18n="btn_cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btn-start-scan">Start Scan & Add</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: Crop/Edit Cover Image -->
+    <div class="modal-overlay" id="crop-cover-modal" style="z-index: 10001;">
+        <div class="modal-card" style="max-width: 500px; width: 90%;">
+            <div class="modal-header">
+                <h3>Crop & Edit Cover Art</h3>
+                <button type="button" class="btn-close-modal" id="btn-close-crop-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body" style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 20px;">
+                <p class="subtitle" style="text-align: center; font-size: 13px; margin: 0;">Adjust, rotate, and zoom the selection box to crop your cover art freely.</p>
+                <div style="width: 100%; max-height: 380px; background: #000; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+                    <img id="cropper-target-image" src="" alt="Source cover to crop" style="max-width: 100%; max-height: 380px; display: block;">
+                </div>
+                
+                <!-- Cropper controls -->
+                <div class="cropper-controls" style="display: flex; justify-content: center; gap: 12px; width: 100%; flex-wrap: wrap; margin-top: 8px;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-crop-zoom-in" title="Zoom In" style="padding: 8px 12px;"><i data-lucide="zoom-in"></i></button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-crop-zoom-out" title="Zoom Out" style="padding: 8px 12px;"><i data-lucide="zoom-out"></i></button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-crop-rotate-left" title="Rotate Left" style="padding: 8px 12px;"><i data-lucide="rotate-ccw"></i></button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-crop-rotate-right" title="Rotate Right" style="padding: 8px 12px;"><i data-lucide="rotate-cw"></i></button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-crop-reset" title="Reset Selection" style="padding: 8px 12px;"><i data-lucide="refresh-cw"></i></button>
+                </div>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; width: 100%; padding: 15px 20px;">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-crop">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btn-confirm-crop">Confirm Crop</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gamepad Help Tooltip -->
+    <div id="gamepad-status-indicator" style="position: fixed; bottom: 15px; right: 15px; background: rgba(0,0,0,0.85); color: #fff; padding: 6px 12px; border-radius: 30px; font-size: 11px; display: none; align-items: center; gap: 6px; z-index: 10000; border: 1px solid var(--accent-purple); box-shadow: 0 0 10px rgba(124, 58, 237, 0.3);">
+        <i data-lucide="gamepad-2" style="width: 14px; height: 14px; color: var(--accent-purple);"></i>
+        <span>Gamepad Connected (Console Mode Active)</span>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
