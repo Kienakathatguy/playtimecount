@@ -55,10 +55,7 @@ def create_app(db, tracker):
         cover_art = data.get("cover_art")
         playtime_goal = data.get("playtime_goal")
         platform = data.get("platform")
-        guide_url = data.get("guide_url")
-        soundtrack_url = data.get("soundtrack_url")
         cpu_priority = data.get("cpu_priority")
-        power_plan = data.get("power_plan")
         save_path = data.get("save_path")
         auto_backup = data.get("auto_backup")
         launch_path = data.get("launch_path")
@@ -71,8 +68,8 @@ def create_app(db, tracker):
         try:
             new_game = db.add_game(
                 name, process_name, idle_threshold, window_title, cover_art, playtime_goal, platform,
-                guide_url=guide_url, soundtrack_url=soundtrack_url, cpu_priority=cpu_priority,
-                power_plan=power_plan, save_path=save_path, auto_backup=auto_backup, launch_path=launch_path,
+                cpu_priority=cpu_priority,
+                save_path=save_path, auto_backup=auto_backup, launch_path=launch_path,
                 category=category, series=series
             )
             return jsonify(new_game), 201
@@ -122,10 +119,7 @@ def create_app(db, tracker):
         cover_art = data.get("cover_art")
         playtime_goal = data.get("playtime_goal")
         platform = data.get("platform")
-        guide_url = data.get("guide_url")
-        soundtrack_url = data.get("soundtrack_url")
         cpu_priority = data.get("cpu_priority")
-        power_plan = data.get("power_plan")
         save_path = data.get("save_path")
         auto_backup = data.get("auto_backup")
         launch_path = data.get("launch_path")
@@ -143,10 +137,7 @@ def create_app(db, tracker):
                 cover_art=cover_art,
                 playtime_goal=playtime_goal,
                 platform=platform,
-                guide_url=guide_url,
-                soundtrack_url=soundtrack_url,
                 cpu_priority=cpu_priority,
-                power_plan=power_plan,
                 save_path=save_path,
                 auto_backup=auto_backup,
                 launch_path=launch_path,
@@ -399,16 +390,6 @@ def create_app(db, tracker):
         db_dir = os.path.dirname(os.path.abspath(db.file_path))
         clips_dir = os.path.join(db_dir, "clips")
         return send_from_directory(clips_dir, filename)
-
-    @app.route("/api/system/purge-ram", methods=["POST"])
-    def purge_ram():
-        import ctypes
-        try:
-            if not ctypes.windll.psapi.EmptyWorkingSet(ctypes.c_void_p(-1)):
-                raise ctypes.WinError()
-            return jsonify({"success": True, "message": "Tracker working set trimmed."})
-        except Exception as e:
-            return jsonify({"success": False, "error": str(e)}), 500
 
     @app.route("/api/system/controllers", methods=["GET"])
     def get_controllers():

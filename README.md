@@ -10,7 +10,7 @@ Mình làm PlayTime Tracker để tách thời gian chơi khỏi lúc mình rờ
 
 ## Tải và chạy trên Windows
 
-1. Mở [GitHub Releases](https://github.com/Kienakathatguy/playtimecount/releases/latest), vào **Assets** và tải **PlayTimeTracker-cutscene.exe**.
+1. Mở [GitHub Releases](https://github.com/Kienakathatguy/playtimecount/releases/latest), vào **Assets** và tải **PlayTimeTracker.exe**.
 2. Đặt file vào một thư mục bạn có quyền ghi, rồi mở file. Bạn không cần cài Python.
 3. Trong **Games Library**, chọn **Add Game** rồi dùng **Find running games** để chọn cửa sổ game đang mở.
 4. Đóng dashboard để app tiếp tục chạy trong khay hệ thống. Khi muốn dừng và lưu phiên đang theo dõi, chọn **Exit** ở biểu tượng PlayTime Tracker trong khay.

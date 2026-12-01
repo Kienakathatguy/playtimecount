@@ -247,17 +247,12 @@ class TestPlayTimeTracker(unittest.TestCase):
             process_name="project64.exe",
             window_title="Super Mario 64",
             platform="Emulator",
-            guide_url="https://mariowiki.com",
-            soundtrack_url="https://youtube.com/watch?v=123",
             cpu_priority="high",
-            power_plan="Plan-GUID-123",
             save_path="C:\\Saves\\SM64",
             auto_backup=True,
             launch_path="C:\\Roms\\SM64.z64"
         )
-        self.assertEqual(game["guide_url"], "https://mariowiki.com")
         self.assertEqual(game["cpu_priority"], "high")
-        self.assertEqual(game["power_plan"], "Plan-GUID-123")
         self.assertEqual(game["save_path"], "C:\\Saves\\SM64")
         self.assertTrue(game["auto_backup"])
         self.assertEqual(game["launch_path"], "C:\\Roms\\SM64.z64")
@@ -294,18 +289,14 @@ class TestPlayTimeTracker(unittest.TestCase):
         self.assertEqual(data["tags"], ["n64", "retro"])
         self.assertEqual(data["video_clip"], "sm64_edited.mp4")
 
-        # 4. Test RAM purge endpoint
-        res = self.client.post('/api/system/purge-ram')
-        self.assertIn(res.status_code, [200, 500])
-
-        # 5. Test cover art search endpoint
+        # 4. Test cover art search endpoint
         res = self.client.get('/api/games/search-cover?query=Mario')
         self.assertIn(res.status_code, [200, 500])
         if res.status_code == 200:
             data = json.loads(res.data)
             self.assertTrue(isinstance(data, list))
 
-        # 6. Test session deletion API
+        # 5. Test session deletion API
         res = self.client.delete(f'/api/sessions/{sess_id}')
         self.assertEqual(res.status_code, 200)
         

@@ -67,7 +67,7 @@ class Database:
                     return game
             return None
 
-    def add_game(self, name, process_name="", idle_threshold=None, window_title=None, cover_art=None, playtime_goal=None, platform=None, guide_url=None, soundtrack_url=None, cpu_priority=None, power_plan=None, save_path=None, auto_backup=None, launch_path=None, category=None, series=None):
+    def add_game(self, name, process_name="", idle_threshold=None, window_title=None, cover_art=None, playtime_goal=None, platform=None, cpu_priority=None, save_path=None, auto_backup=None, launch_path=None, category=None, series=None):
         with self.lock:
             data = self._load_data_unlocked()
             name = name.strip()
@@ -105,10 +105,7 @@ class Database:
                 "cover_art": cover_art if cover_art else None,
                 "playtime_goal": float(playtime_goal) if playtime_goal is not None and playtime_goal != "" else None,
                 "platform": platform.strip() if platform else "Other",
-                "guide_url": guide_url.strip() if guide_url else "",
-                "soundtrack_url": soundtrack_url.strip() if soundtrack_url else "",
                 "cpu_priority": cpu_priority.strip() if cpu_priority else "normal",
-                "power_plan": power_plan.strip() if power_plan else "",
                 "save_path": save_path.strip() if save_path else "",
                 "auto_backup": bool(auto_backup) if auto_backup is not None else False,
                 "launch_path": launch_path.strip() if launch_path else "",
@@ -119,7 +116,7 @@ class Database:
             self._save_data_unlocked(data)
             return new_game
 
-    def update_game(self, game_id, name=None, process_name=None, idle_threshold=None, total_playtime=None, window_title=None, cover_art=None, playtime_goal=None, platform=None, guide_url=None, soundtrack_url=None, cpu_priority=None, power_plan=None, save_path=None, auto_backup=None, launch_path=None, category=None, series=None, inherits_idle_threshold=None):
+    def update_game(self, game_id, name=None, process_name=None, idle_threshold=None, total_playtime=None, window_title=None, cover_art=None, playtime_goal=None, platform=None, cpu_priority=None, save_path=None, auto_backup=None, launch_path=None, category=None, series=None, inherits_idle_threshold=None):
         with self.lock:
             data = self._load_data_unlocked()
             found = False
@@ -148,14 +145,8 @@ class Database:
                         game["playtime_goal"] = float(playtime_goal) if playtime_goal != "" and playtime_goal is not None else None
                     if platform is not None:
                         game["platform"] = platform.strip() if platform else "Other"
-                    if guide_url is not None:
-                        game["guide_url"] = guide_url.strip()
-                    if soundtrack_url is not None:
-                        game["soundtrack_url"] = soundtrack_url.strip()
                     if cpu_priority is not None:
                         game["cpu_priority"] = cpu_priority.strip()
-                    if power_plan is not None:
-                        game["power_plan"] = power_plan.strip()
                     if save_path is not None:
                         game["save_path"] = save_path.strip()
                     if auto_backup is not None:

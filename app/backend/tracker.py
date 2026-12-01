@@ -64,7 +64,6 @@ class GameTracker:
         for game_id in list(self.active_sessions):
             self._finish(game_id, datetime.datetime.now(), time.monotonic())
         self._sync_priority(set(), "normal")
-        self._sync_power_plan("")
         self._clear_discord_rpc()
 
     def _tick_duration(self, session, now):
@@ -300,7 +299,6 @@ class GameTracker:
     def _sync_integrations(self, games, active_id, settings):
         game, pids = games.get(active_id, ({}, set()))
         self._sync_priority(pids, game.get("cpu_priority", "normal"), active_id)
-        self._sync_power_plan((game.get("power_plan") or "").strip())
         discord_game = active_id if settings.get("discord_rpc_enabled") else None
         if discord_game != getattr(self, "_discord_game", None):
             self._clear_discord_rpc()
@@ -308,45 +306,11 @@ class GameTracker:
                 self._update_discord_rpc(game["name"], self.active_sessions[active_id]["start_time"].timestamp())
             self._discord_game = discord_game
 
-    def _sync_power_plan(self, desired):
-        applied = getattr(self, "_applied_power_plan", "")
-        if desired == applied:
-            return
-        current = self._get_active_power_plan()
-        if current is None:
-            return
-        if not applied or current != applied:
-            self._original_power_plan = current
-        target = desired or self._original_power_plan
-        if current == target or self._set_power_plan(target):
-            self._applied_power_plan = desired
-
     def finish_game(self, game_id, change):
         with self.lock:
             if game_id in self.active_sessions:
                 self._finish(game_id, datetime.datetime.now(), time.monotonic())
             return change()
-
-    def _get_active_power_plan(self):
-        import subprocess
-        try:
-            res = subprocess.run(["powercfg", "/getactivescheme"], capture_output=True, text=True, check=True, timeout=2)
-            words = res.stdout.split()
-            for w in words:
-                if len(w) == 36 and w.count('-') == 4:
-                    return w
-        except Exception:
-            pass
-        return None
-
-    def _set_power_plan(self, plan_guid):
-        import subprocess
-        try:
-            subprocess.run(["powercfg", "/setactive", plan_guid], check=True, timeout=2)
-            return True
-        except (OSError, subprocess.SubprocessError) as error:
-            print(f"Could not set power plan: {error}")
-            return False
 
     def _sync_priority(self, pids, priority, game_id=None):
         classes = {"idle": psutil.IDLE_PRIORITY_CLASS, "high": psutil.HIGH_PRIORITY_CLASS}

@@ -554,19 +554,6 @@
 
                         <div class="setting-row">
                             <div class="setting-info">
-                                <label>RAM Working Set Purger</label>
-                                <p class="setting-desc">Reclaim standby RAM working sets to optimize gaming performance.</p>
-                            </div>
-                            <div class="setting-control">
-                                <button type="button" class="btn btn-warning" id="btn-purge-ram-now" style="padding: 8px 16px;">
-                                    <i data-lucide="cpu" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i>
-                                    <span>Purge Standby RAM</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="setting-row">
-                            <div class="setting-info">
                                 <label data-i18n="settings_tutorial">Welcome Tutorial</label>
                                 <p class="setting-desc" data-i18n="settings_tutorial_desc">Replay the onboarding slides to view how the application works.</p>
                             </div>
@@ -638,7 +625,7 @@
                     <div class="settings-card">
                         <h3 data-i18n="settings_about_title">About PlayTime Tracker</h3>
                         <div class="about-info">
-                            <p><strong data-i18n="settings_about_version">Version:</strong> 1.4.0</p>
+                            <p><strong data-i18n="settings_about_version">Version:</strong> 0.2.0</p>
                             <p><strong data-i18n="settings_about_env">Environment:</strong> Windows Local App (Python Backend + HTML/CSS/JS Frontend)</p>
                             <p><strong data-i18n="settings_about_data">Data Location:</strong> <code>d:\Projects\playtimecount\data.json</code></p>
                         </div>
@@ -703,31 +690,17 @@
                         </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="add-game-guide-url">Wiki/Guide Link</label>
-                            <input type="text" id="add-game-guide-url" placeholder="e.g. https://ign.com/guides/etc">
-                        </div>
-                        <div class="form-group">
-                            <label for="add-game-soundtrack-url">Soundtrack Link (YouTube/Spotify URL)</label>
-                            <input type="text" id="add-game-soundtrack-url" placeholder="e.g. https://www.youtube.com/embed/... or spotify link">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
+                    <details class="form-group">
+                        <summary data-i18n="game_advanced">Advanced</summary>
                         <div class="form-group">
                             <label for="add-game-cpu-priority">CPU Priority Profile</label>
                             <select id="add-game-cpu-priority">
-                                <option value="normal" selected>Normal</option>
+                                <option value="normal" selected>Keep unchanged</option>
                                 <option value="idle">Idle (Background)</option>
                                 <option value="high">High</option>
                             </select>
                         </div>
-                        <div class="form-group">
-                            <label for="add-game-power-plan">Windows Power Plan GUID</label>
-                            <input type="text" id="add-game-power-plan" placeholder="e.g. 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c">
-                        </div>
-                    </div>
+                    </details>
 
                     <div class="form-group" style="margin-bottom: 12px;">
                         <label for="add-game-save-path">Saves Folder Path (Backups)</label>
@@ -842,31 +815,17 @@
                         </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="edit-game-guide-url">Wiki/Guide Link</label>
-                            <input type="text" id="edit-game-guide-url" placeholder="e.g. https://ign.com/guides/etc">
-                        </div>
-                        <div class="form-group">
-                            <label for="edit-game-soundtrack-url">Soundtrack Link (YouTube/Spotify URL)</label>
-                            <input type="text" id="edit-game-soundtrack-url" placeholder="e.g. https://www.youtube.com/embed/... or spotify link">
-                        </div>
-                    </div>
-
-                    <div class="form-row">
+                    <details class="form-group">
+                        <summary data-i18n="game_advanced">Advanced</summary>
                         <div class="form-group">
                             <label for="edit-game-cpu-priority">CPU Priority Profile</label>
                             <select id="edit-game-cpu-priority">
-                                <option value="normal" selected>Normal</option>
+                                <option value="normal" selected>Keep unchanged</option>
                                 <option value="idle">Idle (Background)</option>
                                 <option value="high">High</option>
                             </select>
                         </div>
-                        <div class="form-group">
-                            <label for="edit-game-power-plan">Windows Power Plan GUID</label>
-                            <input type="text" id="edit-game-power-plan" placeholder="e.g. 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c">
-                        </div>
-                    </div>
+                    </details>
 
                     <div class="form-group" style="margin-bottom: 12px;">
                         <label for="edit-game-save-path">Saves Folder Path (Backups)</label>

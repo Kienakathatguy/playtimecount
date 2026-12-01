@@ -99,17 +99,17 @@ class TrackingTests(unittest.TestCase):
         self.db.delete_session(session["id"])
         self.assertEqual(self.db.get_game(self.a)["total_playtime"], 0)
 
-    def test_power_plan_restores_system_baseline(self):
-        current = "balanced"
-        def set_plan(plan):
-            nonlocal current
-            current = plan
-            return True
-        self.mock(self.tracker, "_get_active_power_plan", side_effect=lambda: current)
-        self.mock(self.tracker, "_set_power_plan", side_effect=set_plan)
-        for target in ("game-a", "game-b", ""):
-            self.tracker._sync_power_plan(target)
-        self.assertEqual(current, "balanced")
+    def test_removed_fields_survive_legacy_backup(self):
+        legacy = {"power_plan": "old-plan", "guide_url": "https://example.com/wiki",
+                  "soundtrack_url": "https://example.com/music"}
+        game = self.db.get_game(self.a)
+        self.db.import_data({"games": [{**game, **legacy}], "sessions": [], "settings": {}})
+        client = create_app(self.db, self.tracker).test_client()
+        response = client.put(f"/api/games/{self.a}", json={"name": "Renamed", **dict.fromkeys(legacy, "")})
+        self.assertEqual(response.status_code, 200)
+        exported = client.get("/api/settings/backup").get_json()["games"][0]
+        self.assertEqual({key: exported[key] for key in legacy}, legacy)
+        self.assertEqual(client.post("/api/system/purge-ram").status_code, 404)
 
     def test_priority_applies_to_late_process_and_restores(self):
         class Process:

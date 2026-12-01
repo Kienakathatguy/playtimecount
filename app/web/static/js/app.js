@@ -20,6 +20,7 @@ let globalSeriesList = [];
 // i18n Translation Dictionary
 const translations = {
     en: {
+        game_advanced: "Advanced",
         quiet_added: "Added {duration} without input",
         quiet_undo: "Undo",
         quiet_count: "Count as playtime",
@@ -216,6 +217,7 @@ const translations = {
         manual_log_diary_placeholder: "Add optional diary notes for this manual session..."
     },
     vi: {
+        game_advanced: "Nâng cao",
         quiet_added: "Đã tính thêm {duration} không có thao tác",
         quiet_undo: "Hoàn tác",
         quiet_count: "Tính vào giờ chơi",
@@ -773,27 +775,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 feedback.textContent = "Network error during scan.";
             } finally {
                 btn.disabled = false;
-            }
-        });
-    }
-
-    // RAM Cache Purge button
-    const btnPurge = document.getElementById('btn-purge-ram-now');
-    if (btnPurge) {
-        btnPurge.addEventListener('click', async () => {
-            btnPurge.disabled = true;
-            try {
-                const res = await fetch('/api/system/purge-ram', { method: 'POST' });
-                const data = await res.json();
-                if (res.ok) {
-                    alert("Standby RAM caches purged successfully!");
-                } else {
-                    alert(data.error || "Failed to purge RAM");
-                }
-            } catch (err) {
-                alert("Network error.");
-            } finally {
-                btnPurge.disabled = false;
             }
         });
     }
@@ -1494,10 +1475,7 @@ function initFormHandlers() {
         const goal = document.getElementById('add-game-playtime-goal').value;
         const cover = addCoverUpload ? addCoverUpload.getValue() : null;
 
-        const guide_url = document.getElementById('add-game-guide-url').value;
-        const soundtrack_url = document.getElementById('add-game-soundtrack-url').value;
         const cpu_priority = document.getElementById('add-game-cpu-priority').value;
-        const power_plan = document.getElementById('add-game-power-plan').value;
         const save_path = document.getElementById('add-game-save-path').value;
         const auto_backup = document.getElementById('add-game-auto-backup').checked;
         const category = document.getElementById('add-game-category').value;
@@ -1516,10 +1494,7 @@ function initFormHandlers() {
                     playtime_goal: goal ? parseFloat(goal) : null,
                     cover_art: cover,
                     launch_path: "",
-                    guide_url: guide_url,
-                    soundtrack_url: soundtrack_url,
                     cpu_priority: cpu_priority,
-                    power_plan: power_plan,
                     save_path: save_path,
                     auto_backup: auto_backup,
                     category: category,
@@ -1555,10 +1530,7 @@ function initFormHandlers() {
         const goal = document.getElementById('edit-game-playtime-goal').value;
         const cover = editCoverUpload ? editCoverUpload.getValue() : null;
 
-        const guide_url = document.getElementById('edit-game-guide-url').value;
-        const soundtrack_url = document.getElementById('edit-game-soundtrack-url').value;
         const cpu_priority = document.getElementById('edit-game-cpu-priority').value;
-        const power_plan = document.getElementById('edit-game-power-plan').value;
         const save_path = document.getElementById('edit-game-save-path').value;
         const auto_backup = document.getElementById('edit-game-auto-backup').checked;
         const category = document.getElementById('edit-game-category').value;
@@ -1589,10 +1561,7 @@ function initFormHandlers() {
                     playtime_goal: goal ? parseFloat(goal) : null,
                     cover_art: cover,
                     launch_path: "",
-                    guide_url: guide_url,
-                    soundtrack_url: soundtrack_url,
                     cpu_priority: cpu_priority,
-                    power_plan: power_plan,
                     save_path: save_path,
                     auto_backup: auto_backup,
                     category: category,
@@ -1727,11 +1696,8 @@ function editGame(gameId) {
     
     document.getElementById('edit-game-platform').value = game.platform || 'Other';
     document.getElementById('edit-game-playtime-goal').value = game.playtime_goal || '';
-    document.getElementById('edit-game-guide-url').value = game.guide_url || '';
     populateSeriesDropdowns(game.series);
-    document.getElementById('edit-game-soundtrack-url').value = game.soundtrack_url || '';
     document.getElementById('edit-game-cpu-priority').value = game.cpu_priority || 'normal';
-    document.getElementById('edit-game-power-plan').value = game.power_plan || '';
     document.getElementById('edit-game-save-path').value = game.save_path || '';
     document.getElementById('edit-game-auto-backup').checked = game.auto_backup || false;
     document.getElementById('edit-game-category').value = game.category || 'Currently Playing';
@@ -2055,33 +2021,6 @@ function renderGamesGrid() {
             seriesBadge = `<span class="series-badge" data-tooltip="${tooltipText}" onclick="setSeriesFilter('${game.series.replace(/'/g, "\\'")}')"><i data-lucide="folder" style="width: 10px; height: 10px;"></i><span>${game.series}</span></span>`;
         }
  
-        let guideEl = "";
-        if (game.guide_url) {
-            guideEl = `
-                <div style="margin-top: 8px;">
-                    <a href="${game.guide_url}" target="_blank" class="btn-guide-link">
-                        <i data-lucide="external-link" style="width: 12px; height: 12px;"></i>
-                        <span>Wiki / Guide</span>
-                    </a>
-                </div>`;
-        }
-
-        let soundtrackEl = "";
-        if (game.soundtrack_url) {
-            let embedSrc = game.soundtrack_url;
-            if (embedSrc.includes("youtube.com/watch?v=")) {
-                const vid = embedSrc.split("v=")[1].split("&")[0];
-                embedSrc = `https://www.youtube.com/embed/${vid}`;
-            } else if (embedSrc.includes("youtu.be/")) {
-                const vid = embedSrc.split("youtu.be/")[1].split("?")[0];
-                embedSrc = `https://www.youtube.com/embed/${vid}`;
-            }
-            soundtrackEl = `
-                <div class="soundtrack-embed-container">
-                    <iframe src="${embedSrc}" width="100%" height="80" frameborder="0" allowtransparency="true" allow="encrypted-media"></iframe>
-                </div>`;
-        }
-
         card.innerHTML = `
             ${coverElement}
             <div class="game-card-body">
@@ -2105,8 +2044,6 @@ function renderGamesGrid() {
                         <span class="val">${Math.round(game.inherits_idle_threshold ? globalIdleTimeout : game.idle_threshold / 60)} min</span>
                     </div>
                     ${goalElement}
-                    ${guideEl}
-                    ${soundtrackEl}
                 </div>
             </div>
             <div class="game-card-footer">
