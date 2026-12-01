@@ -1,33 +1,18 @@
 # PlayTime Tracker
 
-Windows desktop tracker for PC games and emulators. It measures foreground play, idle and manually paused time, and stores session history locally.
+PlayTime Tracker là ứng dụng Windows ghi lại thời gian chơi game PC và game giả lập. Lịch sử phiên chơi được lưu trên máy.
 
-## Run from source
+## Vì sao mình làm app này
 
-Use Python 3.12 on Windows. Run the following from PowerShell in this directory.
+Có hôm đi làm về mệt, mình chỉ muốn mở game chơi một chút để thư giãn. Chơi được một lúc thì ngủ quên, game vẫn mở. Đến lúc xem lại, bộ đếm đã cộng dư cả chục tiếng. Nhìn con số đó, mình chẳng còn biết mình đã thực sự chơi bao lâu.
 
-```powershell
-py -3.12 -m venv .venv
-.venv/Scripts/python.exe -m pip install -r requirements.txt
-.venv/Scripts/python.exe run.py
-```
+Mình làm PlayTime Tracker để tách thời gian chơi khỏi lúc mình rời máy. App cũng có thể bù lại một đoạn không có thao tác nếu mình quay lại tương tác trong cùng game, chẳng hạn sau một cutscene dài.
 
-Close the dashboard to hide it in the tray. Choose Exit in the tray to save active sessions and close the tracker. Use **Find running games** in the Add Game dialog to fill in a process name. For an emulator, add a distinctive window-title filter for each ROM.
+## Tải và chạy trên Windows
 
-To import a library in bulk, select a UTF-8 CSV in Settings. Required columns are `name` and `process_name`. Optional columns are `window_title`, `platform`, `category`, `series`, and `launch_path`. Duplicate rows are skipped.
+1. Mở [GitHub Releases](https://github.com/Kienakathatguy/playtimecount/releases/latest), vào **Assets** và tải **PlayTimeTracker-cutscene.exe**.
+2. Đặt file vào một thư mục bạn có quyền ghi, rồi mở file. Bạn không cần cài Python.
+3. Trong **Games Library**, chọn **Add Game** rồi dùng **Find running games** để chọn cửa sổ game đang mở.
+4. Đóng dashboard để app tiếp tục chạy trong khay hệ thống. Khi muốn dừng và lưu phiên đang theo dõi, chọn **Exit** ở biểu tượng PlayTime Tracker trong khay.
 
-## Build and test
-
-```powershell
-.venv/Scripts/python.exe -m unittest validate_tracker test_tracking
-node --check app/web/static/js/app.js
-.venv/Scripts/python.exe -m PyInstaller --noconfirm PlayTimeTracker.spec
-```
-
-Run the executable from a writable directory. The executable and source launcher each read the data.json alongside them. Before replacing or moving an existing installation, exit it from the tray and back up data.json and any clips/ and backups/ directories. The Settings export covers the JSON database only.
-
-For bug reports, include the app version, Windows version, game or emulator, and the steps that caused the issue. Use sample game names and remove personal paths and media from any shared data.
-
-## Hướng dẫn nhanh
-
-Chạy trên Windows với Python 3.12 hoặc bản EXE đã build. Đóng dashboard để app tiếp tục chạy trong khay hệ thống. Chọn Exit trong khay để lưu phiên và thoát. Với emulator, thêm bộ lọc tiêu đề cửa sổ riêng cho từng ROM. Trước khi cập nhật, sao lưu data.json, clips/ và backups/ nếu có.
+Nếu đang cập nhật từ bản cũ, hãy thoát bản cũ trước và đặt EXE mới cạnh file dữ liệu hiện có để tiếp tục dùng lịch sử.
