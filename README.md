@@ -16,3 +16,10 @@ Mình làm PlayTime Tracker để tách thời gian chơi khỏi lúc mình rờ
 4. Đóng dashboard để app tiếp tục chạy trong khay hệ thống. Khi muốn dừng và lưu phiên đang theo dõi, chọn **Exit** ở biểu tượng PlayTime Tracker trong khay.
 
 Nếu đang cập nhật từ bản cũ, hãy thoát bản cũ trước và đặt EXE mới cạnh file dữ liệu hiện có để tiếp tục dùng lịch sử.
+
+## Cách dùng
+
+- **Thêm game và bắt đầu đếm.** Mở game, chọn **Games Library → Add Game → Find running games**, chọn cửa sổ rồi lưu. Với game giả lập dùng chung một file EXE, điền thêm phần tiêu đề cửa sổ riêng của từng game vào **Window Title Filter**.
+- **Theo dõi phiên.** Dashboard hiện thời gian chơi và trạng thái idle. App tự dừng đếm khi game chạy nền, màn hình khóa hoặc không có thao tác quá ngưỡng idle. Bạn cũng có thể chọn **Pause Tracking** để dừng thủ công.
+- **Xem cutscene dài.** Nếu game vẫn giữ focus và bạn tương tác lại trong khoảng tự bù, app sẽ cộng lại đoạn đủ điều kiện. Chọn **Hoàn tác** trên dashboard nếu đó là lúc bạn thực sự rời máy.
+- **Chỉnh lịch sử.** Mở **Session History** để xem hoặc sửa một phiên. Trong chi tiết phiên, bạn có thể chuyển từng đoạn không thao tác giữa giờ chơi và idle.
